@@ -2,14 +2,6 @@ import {
   api,
 } from "../../lib/axios";
 
-import {
-  retryRequest,
-} from "../../utils/network/retry-request";
-
-import {
-  withTimeout,
-} from "../../utils/network/request-timeout";
-
 import type {
   InterviewHistoryItem,
 } from "../../types/interview/interview.types";
@@ -158,16 +150,12 @@ export async function generateInterviewQuestion(
   ApiResponse<InterviewQuestionResponse>
 > {
   const response =
-    await retryRequest(() =>
-      withTimeout(
-        api.post<
+    await api.post<
           ApiResponse<InterviewQuestionResponse>
         >(
           "/api/interview/question",
           payload
-        )
-      )
-    );
+        );
 
   return response.data;
 }
@@ -180,14 +168,10 @@ export async function generateInterviewFeedback(
   payload: GenerateFeedbackRequest
 ) {
   const response =
-    await retryRequest(() =>
-      withTimeout(
-        api.post(
+    await api.post(
           "/api/interview/feedback",
           payload
-        )
-      )
-    );
+        );
 
   return response.data;
 }
@@ -200,14 +184,10 @@ export async function generateCareerInsights(
   payload: CareerInsightRequest
 ) {
   const response =
-    await retryRequest(() =>
-      withTimeout(
-        api.post(
+    await api.post(
           "/api/career-insights/generate",
           payload
-        )
-      )
-    );
+        );
 
   return response.data;
 }
@@ -220,14 +200,10 @@ export async function saveInterviewSession(
   payload: SaveInterviewSessionRequest
 ) {
   const response =
-    await retryRequest(() =>
-      withTimeout(
-        api.post(
+    await api.post(
           "/api/interview-session/save",
           payload
-        )
-      )
-    );
+        );
 
   return response.data;
 }

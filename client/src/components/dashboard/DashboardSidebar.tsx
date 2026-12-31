@@ -185,6 +185,12 @@ export default function DashboardSidebar() {
           </NavLink>
 
           {/* AI Interview */}
+          <NavLink to="/resume-analysis" className={navClass} onClick={closeSidebar}>
+            <FileText size={20} /> Resume Analysis
+          </NavLink>
+          <NavLink to="/cover-letter" className={navClass} onClick={closeSidebar}>
+            <FileText size={20} /> Cover Letter
+          </NavLink>
           <NavLink
             to="/interview-prep"
             onClick={closeSidebar}

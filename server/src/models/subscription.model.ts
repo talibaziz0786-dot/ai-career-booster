@@ -51,6 +51,13 @@ const usageSchema =
         min: 0,
       },
 
+      /* Number of free AI tasks used today by users without a configured user API key. */
+      freeTasksToday: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
+
       totalToday: {
         type: Number,
         default: 0,
@@ -159,6 +166,21 @@ const subscriptionSchema =
 
       paymentDate: {
         type: Date,
+      },
+
+      appliedPaymentIds: {
+        type: [String],
+        default: [],
+        select: false,
+      },
+
+      aiReservations: {
+        type: [new mongoose.Schema({
+          id: { type: String, required: true },
+          field: { type: String, required: true },
+        }, { _id: false })],
+        default: [],
+        select: false,
       },
 
       usage: {

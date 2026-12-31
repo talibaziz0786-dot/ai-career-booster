@@ -49,6 +49,29 @@ export class AIProviderError extends Error {
  * ============================================================
  */
 
+export class AIKeyResolutionError
+  extends AIProviderError
+{
+  constructor(
+    message: string,
+    status = 500
+  ) {
+    super(
+      message,
+      "user-key",
+      status,
+      false,
+      "KEY_RESOLUTION_FAILED"
+    );
+
+    this.name = "AIKeyResolutionError";
+  }
+}
+
+/**============================================================
+ * Rate Limit / Quota
+ ============================================================*/
+
 export class AIRateLimitError
   extends AIProviderError
 {
@@ -242,8 +265,7 @@ export function normalizeAIError(
    * endlessly retry.
    */
   if (
-    status === 401 ||
-    status === 403
+    status === 401
   ) {
     return new AIProviderError(
       `${provider} authentication failed. Check the provider API key.`,
@@ -277,7 +299,7 @@ export function normalizeAIError(
    * errors can contain useful diagnostic details.
    */
   return new AIProviderError(
-    `${provider} request failed: ${message}`,
+    `${provider} request failed.`,
     provider,
     status,
     false,

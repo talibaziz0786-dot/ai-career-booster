@@ -19,7 +19,6 @@ export default function AuditLogs() {
 
   const fetchLogs = async () => {
     try {
-      setLoading(true);
       const res = await api.get("/api/admin/logs");
       if (res.data.success) setLogs(res.data.data);
     } catch {
@@ -29,7 +28,11 @@ export default function AuditLogs() {
     }
   };
 
-  useEffect(() => { fetchLogs(); }, []);
+  useEffect(() => {
+    // The fetch updates state after the network request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchLogs();
+  }, []);
 
   return (
     <div className="space-y-6">

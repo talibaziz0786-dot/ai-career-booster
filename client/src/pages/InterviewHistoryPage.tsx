@@ -7,7 +7,7 @@ export default function InterviewHistoryPage() {
 
   const [sessions,
     setSessions] =
-      useState([]);
+      useState<{ _id: string; category: string; createdAt: string; overallScore: number; technicalScore: number; communicationScore: number; confidenceScore: number }[]>([]);
 
   useEffect(() => {
 
@@ -49,7 +49,7 @@ export default function InterviewHistoryPage() {
       "
       >
         {sessions.map(
-          (session: any) => (
+          (session) => (
 
             <div
               key={session._id}

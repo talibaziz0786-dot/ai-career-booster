@@ -1,3 +1,4 @@
+import { respondToAIError } from "../middleware/ai-error.js";
 import type {
 Request,
 Response,
@@ -55,6 +56,7 @@ return res.status(200).json({
 });
 
 } catch (error) {
+    if (respondToAIError(res, error)) return;
 console.error(
 "Career Intelligence Error:",
 error

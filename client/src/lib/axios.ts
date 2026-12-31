@@ -1,4 +1,6 @@
 import axios from "axios";
+import toast from "react-hot-toast";
+import { createElement } from "react";
 
 import type {
   AxiosError,
@@ -171,6 +173,10 @@ api.interceptors.request.use(
   (
     config: InternalAxiosRequestConfig
   ) => {
+    if (config.method?.toLowerCase() === "post" &&
+      /\/api\/(?:ai\/|interview\/|resume-builder\/|resume-analysis\/|cover-letter\/|linkedin\/|career-insights\/|career-intelligence\/|recruiter\/|evaluation\/)/.test(config.url ?? "")) {
+      config.timeout = 90000;
+    }
     const token =
       getAccessToken();
 
@@ -291,12 +297,25 @@ async function refreshAccessToken(): Promise<string> {
 ========================================================== */
 
 api.interceptors.response.use(
-  (response) =>
-    response,
+  (response) => {
+    const source = response.headers["x-ai-credential-source"];
+    if (source === "user_key" || source === "platform_free_quota") {
+      toast(source === "user_key" ? "AI request used your API key." : "AI request used the platform allowance.",
+        { id: "ai-credential-source" });
+    }
+    return response;
+  },
 
   async (
     error: AxiosError
   ) => {
+    const data = error.response?.data;
+    if (error.response?.status === 429 && data && typeof data === "object" &&
+      "code" in data && data.code === "AI_QUOTA_EXCEEDED") {
+      toast(createElement("span", null, "Daily AI limit reached. ",
+        createElement("a", { href: "/subscription", className: "underline" }, "View subscription options")),
+      { id: "ai-quota-limit" });
+    }
     const originalRequest =
       error.config as
         | RetryRequestConfig

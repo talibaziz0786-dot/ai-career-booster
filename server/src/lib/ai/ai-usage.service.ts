@@ -1,625 +1,104 @@
+import { randomUUID } from "node:crypto";
 import Subscription from "../../models/subscription.model.js";
-
 import {
-  AI_FEATURE_KEYS,
-  AI_PLAN_LIMITS,
-  type AIUsageFeature,
-  type SubscriptionPlan,
+  AI_FEATURE_KEYS, AI_PLAN_LIMITS, type AIUsageFeature, type SubscriptionPlan,
 } from "../../constants/ai-usage.constants.js";
-
-/* =========================================================
-   Types
-========================================================= */
 
 export interface AIQuotaState {
   feature: AIUsageFeature;
-
   used: number;
-
   limit: number;
-
   remaining: number;
-
   resetAt: Date;
 }
 
-export interface AIQuotaError extends Error {
-  code: "AI_QUOTA_EXCEEDED";
-
-  feature: AIUsageFeature;
-
-  limit: number;
-
-  used: number;
-
-  resetAt: Date;
+export interface AIReservation extends AIQuotaState {
+  id: string;
+  userId: string;
+  field: string;
 }
 
-/* =========================================================
-   Constants
-========================================================= */
-
-/**
- * Legacy plan value that may exist in older database
- * documents created by the previous admin implementation.
- *
- * IMPORTANT:
- *
- * Do NOT add "pro" to the Subscription schema enum.
- *
- * We normalize old documents to the canonical
- * "pro-monthly" plan before saving.
- */
-const LEGACY_PRO_PLAN = "pro";
-
-const CANONICAL_PRO_PLAN: SubscriptionPlan =
-  "pro-monthly";
-
-/* =========================================================
-   Date Helpers
-========================================================= */
-
-/**
- * Calculate the next daily reset time.
- *
- * Uses the server's local calendar day.
- */
-function getResetAt(): Date {
-  const reset = new Date();
-
-  reset.setHours(
-    24,
-    0,
-    0,
-    0
-  );
-
-  return reset;
-}
-
-/**
- * Check whether two dates belong to
- * the same calendar day.
- */
-function isSameDay(
-  first: Date,
-  second: Date
-): boolean {
-  return (
-    first.getFullYear() ===
-      second.getFullYear() &&
-    first.getMonth() ===
-      second.getMonth() &&
-    first.getDate() ===
-      second.getDate()
-  );
-}
-
-/* =========================================================
-   Subscription
-========================================================= */
-
-/**
- * Load the user's subscription.
- */
-async function getSubscription(
-  userId: string
-) {
-  if (!userId?.trim()) {
-    throw new Error(
-      "Authenticated userId is required for AI quota checks."
-    );
-  }
-
-  const subscription =
-    await Subscription.findOne({
-      user: userId,
-    });
-
-  if (!subscription) {
-    throw new Error(
-      "Subscription not found."
-    );
-  }
-
-  return subscription;
-}
-
-/* =========================================================
-   Plan Normalization
-========================================================= */
-
-/**
- * Normalize subscription plan values.
- *
- * Canonical plans:
- *
- * - free
- * - trial
- * - pro-monthly
- * - pro-yearly
- *
- * Legacy:
- *
- * - pro
- *
- * The legacy "pro" value is mapped to "pro-monthly"
- * so old documents do not break quota operations.
- *
- * Unknown values fall back to free.
- */
-function normalizePlan(
-  value: unknown
-): SubscriptionPlan {
-  switch (value) {
-    case "free":
-      return "free";
-
-    case "trial":
-      return "trial";
-
-    case "pro-monthly":
-      return "pro-monthly";
-
-    case "pro-yearly":
-      return "pro-yearly";
-
-    /**
-     * Backward compatibility for old admin code.
-     */
-    case LEGACY_PRO_PLAN:
-      return CANONICAL_PRO_PLAN;
-
-    default:
-      return "free";
+export class AIQuotaError extends Error {
+  readonly code = "AI_QUOTA_EXCEEDED";
+  constructor(readonly feature: AIUsageFeature, readonly limit: number,
+    readonly used: number, readonly resetAt: Date) {
+    super("Daily AI task limit reached. Try again tomorrow or upgrade your plan.");
   }
 }
 
-/**
- * Normalize a subscription document before a save.
- *
- * This is important because old database records may contain
- * plan: "pro", which is no longer allowed by the Mongoose enum.
- */
-function normalizeSubscriptionPlan(
-  subscription: any
-): SubscriptionPlan {
-  const normalizedPlan =
-    normalizePlan(
-      subscription.plan
-    );
-
-  if (
-    subscription.plan !==
-    normalizedPlan
-  ) {
-    subscription.plan =
-      normalizedPlan;
-  }
-
-  return normalizedPlan;
+// UTC provides a consistent calendar day across deployment instances.
+function dayBounds(now: Date) {
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  return { start, end: new Date(start.getTime() + 86400000) };
 }
 
-/* =========================================================
-   Daily Usage Reset
-========================================================= */
+function effectivePlan(plan: unknown, status: unknown, trialEnd: Date | undefined,
+  expiresAt: Date | undefined, now: Date): SubscriptionPlan {
+  if (status !== "active") return "free";
+  if (plan === "trial") return trialEnd && trialEnd > now ? "trial" : "free";
+  if (plan === "pro" || plan === "pro-monthly" || plan === "pro-yearly") {
+    if (!expiresAt || expiresAt <= now) return "free";
+    return plan === "pro-yearly" ? plan : "pro-monthly";
+  }
+  return "free";
+}
 
-/**
- * Reset daily AI usage when the calendar day changes.
- *
- * Older subscription documents are handled safely.
- *
- * IMPORTANT:
- *
- * Legacy plan values are normalized BEFORE save().
- * This prevents Mongoose enum validation failures.
- */
-async function resetUsageIfRequired(
-  subscription: any
-): Promise<void> {
+export async function resetDailyAIUsage(userId: string, now = new Date()): Promise<void> {
+  const { start } = dayBounds(now);
+  // Reset only an older day. A concurrent reservation for this day cannot be erased.
+  const zeros = Object.fromEntries([...Object.values(AI_FEATURE_KEYS), "freeTasksToday", "totalToday"]
+    .map(key => [key, 0]));
+  await Subscription.updateOne({
+    user: userId,
+    $or: [{ "usage.lastReset": { $lt: start } }, { "usage.lastReset": null }],
+  }, { $set: { usage: { ...zeros, lastReset: now }, aiReservations: [] } });
+}
+
+async function reserve(userId: string, feature: AIUsageFeature, platform: boolean): Promise<AIReservation> {
   const now = new Date();
+  const { start, end } = dayBounds(now);
+  await resetDailyAIUsage(userId, now);
 
-  /**
-   * Normalize legacy subscription plan BEFORE
-   * any possible save operation.
-   */
-  normalizeSubscriptionPlan(
-    subscription
-  );
-
-  const lastResetValue =
-    subscription.usage?.lastReset;
-
-  const lastReset =
-    lastResetValue
-      ? new Date(lastResetValue)
-      : undefined;
-
-  const shouldReset =
-    !lastReset ||
-    !isSameDay(
-      now,
-      lastReset
-    );
-
-  if (!shouldReset) {
-    /**
-     * If the plan itself was legacy and was normalized,
-     * persist that migration even when usage does not need
-     * a daily reset.
-     */
-    if (
-      subscription.isModified?.(
-        "plan"
-      )
-    ) {
-      await subscription.save();
-    }
-
-    return;
-  }
-
-  if (!subscription.usage) {
-    subscription.usage = {};
-  }
-
-  subscription.usage.resumeToday = 0;
-
-  subscription.usage.atsToday = 0;
-
-  subscription.usage.interviewToday = 0;
-
-  subscription.usage.coverLetterToday = 0;
-
-  subscription.usage.linkedinToday = 0;
-
-  subscription.usage.careerToday = 0;
-
-  subscription.usage.recruiterToday = 0;
-
-  subscription.usage.generalToday = 0;
-
-  subscription.usage.totalToday = 0;
-
-  subscription.usage.lastReset =
-    now;
-
-  await subscription.save();
+  const sub = await Subscription.findOne({ user: userId }).lean();
+  if (!sub) throw new Error("Subscription not found.");
+  const plan = effectivePlan(sub.plan, sub.status, sub.trialEnd, sub.expiresAt, now);
+  const limit = platform ? 1 : AI_PLAN_LIMITS[plan].daily;
+  const field = platform ? "freeTasksToday" : AI_FEATURE_KEYS[feature];
+  const counter = platform ? "freeTasksToday" : "totalToday";
+  const id = randomUUID();
+  // Guard the trusted subscription snapshot and the day as well as the shared counter.
+  const updated = await Subscription.findOneAndUpdate({
+    user: userId, plan: sub.plan, status: sub.status,
+    trialEnd: sub.trialEnd ?? null, expiresAt: sub.expiresAt ?? null,
+    "usage.lastReset": { $gte: start, $lt: end },
+    $expr: { $lt: [{ $ifNull: ["$usage." + counter, 0] }, limit] },
+  }, {
+    $inc: platform ? { "usage.freeTasksToday": 1, "usage.totalToday": 1 }
+      : { ["usage." + field]: 1, "usage.totalToday": 1 },
+    $push: { aiReservations: { id, field } },
+  }, { returnDocument: "after" });
+  if (!updated) throw new AIQuotaError(feature, limit, limit, end);
+  const used = platform ? updated.usage.freeTasksToday : updated.usage.totalToday;
+  return { id, userId, field, feature, used, limit, remaining: Math.max(0, limit - used), resetAt: end };
 }
 
-/* =========================================================
-   Usage Helpers
-========================================================= */
+export const assertAIQuota = (userId: string, feature: AIUsageFeature) => reserve(userId, feature, false);
+export const assertFreeTaskQuota = (userId: string) => reserve(userId, "general", true);
 
-/**
- * Read current usage for a logical AI feature.
- */
-function getUsageValue(
-  subscription: any,
-  feature: AIUsageFeature
-): number {
-  const usageKey =
-    AI_FEATURE_KEYS[feature];
-
-  const value =
-    subscription.usage?.[
-      usageKey
-    ];
-
-  if (
-    typeof value !== "number" ||
-    !Number.isFinite(value) ||
-    value < 0
-  ) {
-    return 0;
-  }
-
-  return Math.floor(value);
+// Only the owner of a pending reservation can finalize it. Repeated calls are no-ops.
+export async function commitAIUsage(reservation: AIReservation): Promise<void> {
+  await Subscription.updateOne({ user: reservation.userId, aiReservations: { $elemMatch: {
+    id: reservation.id, field: reservation.field,
+  } } }, { $pull: { aiReservations: { id: reservation.id } } });
 }
 
-/**
- * Set usage for a logical AI feature.
- */
-function setUsageValue(
-  subscription: any,
-  feature: AIUsageFeature,
-  value: number
-): void {
-  const usageKey =
-    AI_FEATURE_KEYS[feature];
-
-  if (!subscription.usage) {
-    subscription.usage = {};
-  }
-
-  subscription.usage[usageKey] =
-    Math.max(
-      0,
-      Math.floor(value)
-    );
-}
-
-/* =========================================================
-   Quota Error
-========================================================= */
-
-/**
- * Build a standardized quota error.
- */
-function createQuotaExceededError(
-  feature: AIUsageFeature,
-  limit: number,
-  used: number
-): AIQuotaError {
-  const error =
-    new Error(
-      "Daily AI usage limit reached."
-    ) as AIQuotaError;
-
-  error.code =
-    "AI_QUOTA_EXCEEDED";
-
-  error.feature =
-    feature;
-
-  error.limit =
-    limit;
-
-  error.used =
-    used;
-
-  error.resetAt =
-    getResetAt();
-
-  return error;
-}
-
-/* =========================================================
-   Plan Limit
-========================================================= */
-
-/**
- * Get the canonical plan and its daily AI limit.
- */
-function getPlanAndLimit(
-  subscription: any
-): {
-  plan: SubscriptionPlan;
-  limit: number;
-} {
-  const plan =
-    normalizeSubscriptionPlan(
-      subscription
-    );
-
-  const limit =
-    AI_PLAN_LIMITS[
-      plan
-    ].daily;
-
-  return {
-    plan,
-    limit,
-  };
-}
-
-/* =========================================================
-   Assert Quota
-========================================================= */
-
-/**
- * Check whether the user can consume
- * one AI request.
- *
- * IMPORTANT:
- *
- * This function does NOT increment usage.
- */
-export async function assertAIQuota(
-  userId: string,
-  feature: AIUsageFeature
-): Promise<AIQuotaState> {
-  const subscription =
-    await getSubscription(
-      userId
-    );
-
-  await resetUsageIfRequired(
-    subscription
-  );
-
-  const {
-    limit,
-  } =
-    getPlanAndLimit(
-      subscription
-    );
-
-  const used =
-    getUsageValue(
-      subscription,
-      feature
-    );
-
-  const remaining =
-    Math.max(
-      limit - used,
-      0
-    );
-
-  if (
-    used >= limit
-  ) {
-    throw createQuotaExceededError(
-      feature,
-      limit,
-      used
-    );
-  }
-
-  return {
-    feature,
-
-    used,
-
-    limit,
-
-    remaining,
-
-    resetAt:
-      getResetAt(),
-  };
-}
-
-/* =========================================================
-   Commit Usage
-========================================================= */
-
-/**
- * Commit one successful AI usage.
- *
- * Usage is incremented ONLY after the AI operation
- * successfully resolves.
- */
-export async function commitAIUsage(
-  userId: string,
-  feature: AIUsageFeature
-): Promise<AIQuotaState> {
-  const subscription =
-    await getSubscription(
-      userId
-    );
-
-  await resetUsageIfRequired(
-    subscription
-  );
-
-  const {
-    limit,
-  } =
-    getPlanAndLimit(
-      subscription
-    );
-
-  const current =
-    getUsageValue(
-      subscription,
-      feature
-    );
-
-  /**
-   * Re-check quota immediately before
-   * incrementing.
-   */
-  if (
-    current >= limit
-  ) {
-    throw createQuotaExceededError(
-      feature,
-      limit,
-      current
-    );
-  }
-
-  const nextValue =
-    current + 1;
-
-  setUsageValue(
-    subscription,
-    feature,
-    nextValue
-  );
-
-  /**
-   * Keep totalToday synchronized.
-   */
-  const currentTotal =
-    typeof subscription
-      .usage
-      ?.totalToday ===
-    "number"
-      ? Math.max(
-          0,
-          Math.floor(
-            subscription
-              .usage
-              .totalToday
-          )
-        )
-      : 0;
-
-  subscription.usage.totalToday =
-    currentTotal + 1;
-
-  /**
-   * Ensure any legacy "pro" plan is
-   * normalized before save().
-   */
-  normalizeSubscriptionPlan(
-    subscription
-  );
-
-  await subscription.save();
-
-  return {
-    feature,
-
-    used:
-      nextValue,
-
-    limit,
-
-    remaining:
-      Math.max(
-        limit -
-          nextValue,
-        0
-      ),
-
-    resetAt:
-      getResetAt(),
-  };
-}
-
-/* =========================================================
-   Consume Quota
-========================================================= */
-
-/**
- * Convenience helper:
- *
- * Check quota
- *      ↓
- * Execute AI operation
- *      ↓
- * Commit successful usage
- *
- * Failed AI operations do not consume quota.
- */
-export async function consumeAIQuota<T>(
-  userId: string,
-  feature: AIUsageFeature,
-  operation: () => Promise<T>
-): Promise<{
-  result: T;
-  usage: AIQuotaState;
-}> {
-  await assertAIQuota(
-    userId,
-    feature
-  );
-
-  const result =
-    await operation();
-
-  const usage =
-    await commitAIUsage(
-      userId,
-      feature
-    );
-
-  return {
-    result,
-    usage,
-  };
+export async function releaseAIQuota(reservation: AIReservation): Promise<void> {
+  const allowed = [...Object.values(AI_FEATURE_KEYS), "freeTasksToday"];
+  if (!allowed.includes(reservation.field)) throw new Error("Invalid reservation field.");
+  await Subscription.updateOne({ user: reservation.userId, aiReservations: { $elemMatch: {
+    id: reservation.id, field: reservation.field,
+  } } }, {
+    $pull: { aiReservations: { id: reservation.id } },
+    $inc: { ["usage." + reservation.field]: -1, "usage.totalToday": -1 },
+  });
 }

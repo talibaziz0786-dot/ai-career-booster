@@ -1,3 +1,4 @@
+import axios from "axios";
 import { useCallback } from "react";
 
 import toast from "react-hot-toast";
@@ -87,11 +88,9 @@ export function useLinkedInOptimizer() {
           );
 
           return response.data;
-        } catch (err: any) {
+        } catch (err: unknown) {
           const message =
-            err?.response?.data
-              ?.message ||
-            err?.message ||
+            (axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined) || (err instanceof Error ? err.message : undefined) ||
             "Unable to optimize profile.";
 
           setError(message);
@@ -127,9 +126,9 @@ export function useLinkedInOptimizer() {
     useCallback(async () => {
       try {
         return await LinkedInAPI.getLinkedInHistory();
-      } catch (error: any) {
+      } catch (error: unknown) {
         toast.error(
-          error?.response?.data?.message ??
+          (axios.isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined) ??
             "Unable to load history."
         );
 
@@ -151,9 +150,9 @@ export function useLinkedInOptimizer() {
         toast.success(
           "History deleted successfully."
         );
-      } catch (error: any) {
+      } catch (error: unknown) {
         toast.error(
-          error?.response?.data?.message ??
+          (axios.isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined) ??
             "Unable to delete history."
         );
 
@@ -191,9 +190,9 @@ export function useLinkedInOptimizer() {
         toast.success(
           "PDF downloaded."
         );
-      } catch (error: any) {
+      } catch (error: unknown) {
         toast.error(
-          error?.response?.data?.message ??
+          (axios.isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined) ??
             "Unable to export PDF."
         );
 

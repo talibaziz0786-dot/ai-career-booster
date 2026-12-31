@@ -279,8 +279,12 @@ Return ONLY valid JSON.
   "question": "",
   "skill": "",
   "competencyId": "",
-  "competencyName": ""
+  "competencyName": "",
+  "expectedAnswer": "",
+  "keyPoints": []
 }
+
+Include a useful model answer in expectedAnswer and a list of short strings in keyPoints.
 
 The "skill" MUST be selected from:
 

@@ -72,7 +72,10 @@ export class AIManager {
   }
 
   async generate(
-    prompt: string
+    prompt: string,
+    options: {
+      providerApiKeys?: Partial<Record<AIProviderName, string>>;
+    } = {}
   ): Promise<AIManagerResult> {
     if (
       !prompt ||
@@ -117,7 +120,9 @@ export class AIManager {
 
       try {
         available =
-          await provider.isAvailable();
+          await provider.isAvailable({
+            apiKey: options.providerApiKeys?.[providerName],
+          });
       } catch (error) {
         lastError = error;
 
@@ -167,7 +172,10 @@ export class AIManager {
       try {
         const response =
           await provider.generate(
-            prompt
+            prompt,
+            {
+              apiKey: options.providerApiKeys?.[providerName],
+            }
           );
 
         const latency =
@@ -340,7 +348,10 @@ export class AIManager {
 
           const response =
             await provider.generate(
-              prompt
+              prompt,
+              {
+                apiKey: options.providerApiKeys?.[providerName],
+              }
             );
 
           const latency =

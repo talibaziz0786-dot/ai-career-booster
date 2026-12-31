@@ -1,5 +1,5 @@
 export function getStrongestSkill(
-  sessions: any[]
+  sessions: { strengths?: string[] }[]
 ) {
 
   const skills:

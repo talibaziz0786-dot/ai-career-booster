@@ -1,3 +1,4 @@
+import { respondToAIError } from "../middleware/ai-error.js";
 ﻿import type {
   Response,
 } from "express";
@@ -371,6 +372,7 @@ export const getQuestion =
         data: result,
       });
     } catch (error) {
+    if (respondToAIError(res, error)) return;
       console.error(
         "Interview question generation error:",
         error
@@ -606,6 +608,7 @@ export const generateFeedback =
         data: result,
       });
     } catch (error) {
+    if (respondToAIError(res, error)) return;
       console.error(
         "Interview feedback generation error:",
         error

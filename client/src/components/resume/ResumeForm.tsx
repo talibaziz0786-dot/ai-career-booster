@@ -57,7 +57,7 @@ const handleGenerateResume = async () => {
      * with AI output.
      */
     const mappedAI =
-      mapAIResumeToResumeData(result);
+      mapAIResumeToResumeData(result, data);
 
     /*
      * Critical:

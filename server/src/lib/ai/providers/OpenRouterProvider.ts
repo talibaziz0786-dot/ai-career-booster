@@ -1,6 +1,7 @@
 import type {
   AIProviderAdapter,
   AIResponse,
+  ProviderRequestOptions,
 } from "../types/provider.types.js";
 
 import {
@@ -24,9 +25,26 @@ export class OpenRouterProvider
   readonly name =
     "openrouter" as const;
 
-  async isAvailable(): Promise<boolean> {
-    const key =
-      process.env.OPENROUTER_API_KEY?.trim();
+  private readonly apiKey?: string;
+
+  constructor(apiKey?: string) {
+    this.apiKey = apiKey;
+  }
+
+  private resolveApiKey(
+    options?: ProviderRequestOptions
+  ): string | undefined {
+    return (
+      options?.apiKey ??
+      this.apiKey ??
+      process.env.OPENROUTER_API_KEY?.trim()
+    );
+  }
+
+  async isAvailable(
+    options?: ProviderRequestOptions
+  ): Promise<boolean> {
+    const key = this.resolveApiKey(options);
 
     return Boolean(
       key &&
@@ -35,10 +53,10 @@ export class OpenRouterProvider
   }
 
   async generate(
-    prompt: string
+    prompt: string,
+    options?: ProviderRequestOptions
   ): Promise<AIResponse> {
-    const apiKey =
-      process.env.OPENROUTER_API_KEY?.trim();
+    const apiKey = this.resolveApiKey(options);
 
     if (
       !apiKey ||
@@ -124,8 +142,7 @@ export class OpenRouterProvider
       }
 
       if (
-        response.status === 401 ||
-        response.status === 403
+        response.status === 401
       ) {
         throw new AIProviderError(
           "OpenRouter authentication failed. Check OPENROUTER_API_KEY.",

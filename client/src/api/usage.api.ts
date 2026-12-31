@@ -19,6 +19,7 @@ export interface UsageResponse {
     atsToday: number;
     interviewToday: number;
     coverLetterToday: number;
+    freeTasksToday: number;
     lastReset: string;
   };
 

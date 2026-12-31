@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import Subscription from "../models/subscription.model.js";
+import { resetDailyAIUsage } from "../lib/ai/ai-usage.service.js";
 
 export const getUsage = async (
   req: Request,
@@ -24,6 +25,9 @@ export const getUsage = async (
         });
     }
 
+    await resetDailyAIUsage(user.id);
+    subscription = await Subscription.findOne({ user: user.id });
+    if (!subscription) return res.status(404).json({ success: false, message: "Subscription not found." });
     const plan = subscription.plan;
 
     const limits =

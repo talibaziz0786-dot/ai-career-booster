@@ -1,4 +1,8 @@
+import coverLetterRoutes from "./routes/cover-letter.routes.js";
+import { paymentWebhook } from "./controllers/payment.controller.js";
+import { aiResponseContext } from "./lib/ai/ai-response-context.js";
 import express from "express";
+import mongoose from "mongoose";
 
 import cors from "cors";
 
@@ -36,6 +40,8 @@ import paymentRoutes from "./routes/payment.routes.js";
 
 import settingsRoutes from "./routes/settings.routes.js";
 
+import userAIProviderRoutes from "./routes/user-ai-provider.routes.js";
+
 import usageRoutes from "./routes/usage.routes.js";
 
 import linkedinRoutes from "./routes/linkedin.routes.js";
@@ -44,12 +50,22 @@ import userRoutes from "./routes/user.routes.js";
 
 import adminRoutes from "./routes/admin.routes.js";
 
+import adRewardRoutes from "./routes/ad-reward.routes.js";
+
+import { errorHandler } from "./middleware/error.middleware.js";
+
 /* ==========================================================
    Express App
 ========================================================== */
 
 const app =
   express();
+
+app.get("/health", (_req, res) => {
+  res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({
+    status: mongoose.connection.readyState === 1 ? "ok" : "unavailable",
+  });
+});
 
 /* ==========================================================
    CORS Origins
@@ -117,6 +133,7 @@ app.use(
       },
 
     credentials: true,
+    exposedHeaders: ["X-AI-Credential-Source"],
 
     methods: [
       "GET",
@@ -137,6 +154,9 @@ app.use(
 /* ==========================================================
    Body Parsers
 ========================================================== */
+
+app.use(aiResponseContext);
+app.post("/api/payment/webhook", express.raw({ type: "application/json", limit: "1mb" }), paymentWebhook);
 
 app.use(
   express.json({
@@ -163,6 +183,8 @@ app.use(
 /* ==========================================================
    Authentication
 ========================================================== */
+
+app.use("/api/cover-letter", coverLetterRoutes);
 
 app.use(
   "/api/auth",
@@ -323,6 +345,24 @@ app.use(
 );
 
 /* ==========================================================
+   Ad Reward
+========================================================== */
+
+app.use(
+  "/api/ad-reward",
+  adRewardRoutes
+);
+
+/* ==========================================================
+   Per-user AI Provider Settings
+========================================================== */
+
+app.use(
+  "/api/settings/ai-provider",
+  userAIProviderRoutes
+);
+
+/* ==========================================================
    User Profile
 ========================================================== */
 
@@ -339,6 +379,12 @@ app.use(
   "/api/admin",
   adminRoutes
 );
+
+/* ==========================================================
+   Error Handling
+========================================================== */
+
+app.use(errorHandler);
 
 /* ==========================================================
    Export

@@ -8,7 +8,7 @@ import {
 } from "recharts";
 
 interface Props {
-  result: any;
+  result: { technicalScore: number; communicationScore: number; confidenceScore: number };
 }
 
 export default function InterviewScoreChart({

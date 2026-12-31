@@ -56,6 +56,8 @@ export default function ResumeHistory() {
     }, [setResumeList]);
 
   useEffect(() => {
+    // Synchronize the external resume history store on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadHistory();
   }, [loadHistory]);
 

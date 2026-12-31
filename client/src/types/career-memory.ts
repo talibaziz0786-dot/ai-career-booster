@@ -6,7 +6,7 @@ export interface CareerMemory {
 
   resumeProfile: CareerProfile | null;
 
-  interviewHistory: any[];
+  interviewHistory: unknown[];
 
   strongestSkills: string[];
 

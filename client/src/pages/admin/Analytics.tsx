@@ -28,7 +28,6 @@ export default function Analytics() {
 
   const fetchAnalytics = async () => {
     try {
-      setLoading(true);
       const res = await api.get("/api/admin/analytics");
       if (res.data.success) setData(res.data.data);
     } catch {
@@ -39,6 +38,8 @@ export default function Analytics() {
   };
 
   useEffect(() => {
+    // The fetch updates state after the network request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchAnalytics();
   }, []);
 

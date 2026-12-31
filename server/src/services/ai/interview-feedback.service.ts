@@ -134,6 +134,8 @@ export async function generateInterviewFeedback(
         data.userId,
 
       prompt,
+      module: "interview-feedback",
+      enforceQuota: true,
     });
 
   const feedback =

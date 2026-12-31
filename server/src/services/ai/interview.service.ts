@@ -1,4 +1,5 @@
-import { aiManager } from "../../lib/ai/ai-engine.js";
+import { askAI } from "../../lib/ai/ai-orchestrator.js";
+import { randomUUID } from "node:crypto";
 import { buildInterviewQuestionPrompt } from "../../prompts/interview-question.prompt.js";
 
 import type { InterviewHistoryItem } from "../../interview/history/interview-history.types.js";
@@ -48,7 +49,7 @@ function cleanStringArray(
 
 export async function generateInterviewQuestion(
   data: GenerateInterviewQuestionInput
-): Promise<any> {
+) {
   const userId =
     cleanString(data.userId);
 
@@ -105,27 +106,28 @@ export async function generateInterviewQuestion(
     history: data.history.map((h) => h.question),
   });
 
-  const response = await aiManager.generate(prompt);
+  const response = await askAI({ userId, prompt, module: "interview" });
 
-  let parsed: any;
-  try {
-    parsed = typeof response.json === "object" && response.json !== null
-      ? response.json
-      : JSON.parse(response.text);
-  } catch {
-    parsed = {
-      question: "Could you explain a challenging project you worked on recently?",
-      expectedAnswer: "Clear breakdown of situation, action, and result.",
-      keyPoints: ["Problem definition", "Technical solution", "Impact"],
-    };
+  const parsed: unknown = response.json;
+  if (!parsed || typeof parsed !== "object" || !("question" in parsed)
+    || typeof parsed.question !== "string" || !("expectedAnswer" in parsed)
+    || typeof parsed.expectedAnswer !== "string" || !("keyPoints" in parsed)
+    || !Array.isArray(parsed.keyPoints) || !parsed.keyPoints.every((point: unknown) => typeof point === "string")) {
+    throw new Error("AI returned an invalid interview question.");
   }
 
   return {
-    id: `q-${Date.now()}`,
-    question: parsed.question || "Tell me about your experience.",
+    id: randomUUID(),
+    question: parsed.question,
+    skill: "skill" in parsed && typeof parsed.skill === "string" && skills.includes(parsed.skill)
+      ? parsed.skill : skills[0],
+    competencyId: "competencyId" in parsed && typeof parsed.competencyId === "string" ? parsed.competencyId : "general",
+    competencyName: "competencyName" in parsed && typeof parsed.competencyName === "string" ? parsed.competencyName : skills[0],
+    provider: response.provider,
+    model: response.model,
     type: "technical",
     difficulty: data.difficulty,
-    expectedAnswer: parsed.expectedAnswer || "Structured response.",
-    keyPoints: Array.isArray(parsed.keyPoints) ? parsed.keyPoints : ["Clarity", "Depth"],
+    expectedAnswer: parsed.expectedAnswer,
+    keyPoints: parsed.keyPoints,
   };
 }

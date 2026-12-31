@@ -55,6 +55,8 @@ null,
 const result = await askAI({
 userId,
 prompt,
+module: "recruiter-simulation",
+enforceQuota: true,
 });
 
 const raw =
@@ -76,11 +78,6 @@ return JSON.parse(json);
 console.error(
 "Recruiter Simulation Parse Error:",
 error
-);
-
-console.error(
-  "Recruiter AI Raw Response:",
-  raw
 );
 
 throw new Error(

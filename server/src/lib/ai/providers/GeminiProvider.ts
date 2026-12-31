@@ -5,6 +5,7 @@ import {
 import type {
   AIProviderAdapter,
   AIResponse,
+  ProviderRequestOptions,
 } from "../types/provider.types.js";
 
 import {
@@ -24,12 +25,32 @@ export class GeminiProvider
   readonly name =
     "gemini" as const;
 
-  private client:
-    GoogleGenAI | null = null;
+  private readonly apiKey?: string;
 
-  private getClient(): GoogleGenAI {
-    const apiKey =
-      process.env.GEMINI_API_KEY?.trim();
+  constructor(apiKey?: string) {
+    this.apiKey = apiKey;
+  }
+
+  private resolveApiKey(options?: ProviderRequestOptions): string | undefined {
+    return options?.apiKey ?? this.apiKey ?? process.env.GEMINI_API_KEY?.trim();
+  }
+
+  async isAvailable(
+    options?: ProviderRequestOptions
+  ): Promise<boolean> {
+    const key = this.resolveApiKey(options);
+
+    return Boolean(
+      key &&
+      !key.startsWith("YOUR_")
+    );
+  }
+
+  async generate(
+    prompt: string,
+    options?: ProviderRequestOptions
+  ): Promise<AIResponse> {
+    const apiKey = this.resolveApiKey(options);
 
     if (
       !apiKey ||
@@ -44,29 +65,6 @@ export class GeminiProvider
       );
     }
 
-    if (!this.client) {
-      this.client =
-        new GoogleGenAI({
-          apiKey,
-        });
-    }
-
-    return this.client;
-  }
-
-  async isAvailable(): Promise<boolean> {
-    const key =
-      process.env.GEMINI_API_KEY?.trim();
-
-    return Boolean(
-      key &&
-      !key.startsWith("YOUR_")
-    );
-  }
-
-  async generate(
-    prompt: string
-  ): Promise<AIResponse> {
     const model =
       process.env.GEMINI_MODEL?.trim() ||
       DEFAULT_MODEL;
@@ -76,10 +74,9 @@ export class GeminiProvider
 
     try {
       const client =
-        this.getClient();
+        new GoogleGenAI({ apiKey, httpOptions: { timeout: 35000, retryOptions: { attempts: 1 } } });
 
-      const response =
-        await client.models.generateContent(
+      const generate = () => client.models.generateContent(
           {
             model,
 
@@ -93,6 +90,17 @@ export class GeminiProvider
             },
           }
         );
+      let response;
+      try {
+        response = await generate();
+      } catch (error) {
+        const status = typeof error === "object" && error !== null && "status" in error
+          ? error.status : undefined;
+        // Retry one temporary service failure with the same model and key.
+        if (status !== 503 && status !== 502 && status !== 500) throw error;
+        await new Promise(resolve => setTimeout(resolve, 800));
+        response = await generate();
+      }
 
       const latency =
         Date.now() - startedAt;
@@ -194,7 +202,7 @@ export class GeminiProvider
         status === 504
       ) {
         throw new AIUnavailableError(
-          `Gemini service is temporarily unavailable: ${message}`,
+          "Gemini service is temporarily unavailable.",
           this.name,
           status
         );
@@ -204,8 +212,7 @@ export class GeminiProvider
        * Authentication.
        */
       if (
-        status === 401 ||
-        status === 403
+        status === 401 || (status === 400 && /API_KEY_INVALID|API key not valid/i.test(message))
       ) {
         throw new AIProviderError(
           "Gemini authentication failed. Check GEMINI_API_KEY.",
@@ -224,7 +231,7 @@ export class GeminiProvider
         status === 404
       ) {
         throw new AIProviderError(
-          `Gemini rejected the request: ${message}`,
+           "Gemini rejected the request.",
           this.name,
           status,
           false,

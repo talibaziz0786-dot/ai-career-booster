@@ -1,3 +1,4 @@
+import { respondToAIError } from "../middleware/ai-error.js";
 import type { Response } from "express";
 import type { AuthRequest } from "../middleware/auth.middleware.js";
 
@@ -46,6 +47,7 @@ export async function generateResumeController(
       data: result,
     });
   } catch (error) {
+    if (respondToAIError(res, error)) return;
     console.error(
       "Resume Builder error:",
       error

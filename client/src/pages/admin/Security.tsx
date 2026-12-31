@@ -16,7 +16,6 @@ export default function Security() {
 
   const fetchSettings = async () => {
     try {
-      setLoading(true);
       const res = await api.get("/api/admin/security");
       if (res.data.success) setSettings(res.data.data);
     } catch {
@@ -27,6 +26,8 @@ export default function Security() {
   };
 
   useEffect(() => {
+    // The fetch updates state after the network request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSettings();
   }, []);
 

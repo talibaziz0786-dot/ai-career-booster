@@ -9,7 +9,7 @@ import {
 
 export default function InterviewAnalytics({
   data,
-}: any) {
+}: { data: { date: string; overallScore: number }[] }) {
 
   return (
 

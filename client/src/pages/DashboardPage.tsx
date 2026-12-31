@@ -15,6 +15,7 @@ from "../components/dashboard/SubscriptionCard";
 import UsageInitializer from "../components/dashboard/UsageInitializer";
 import UsageCard from "../components/dashboard/UsageCard";
 import UserWelcomeCard from "../components/dashboard/UserWelcomeCard";
+import FreeUsageAd from "../components/dashboard/FreeUsageAd";
 
 
 export default function DashboardPage() {
@@ -74,6 +75,7 @@ const closeSidebar =
   <AnalyticsCards />
 
   <UsageCard />
+  <FreeUsageAd />
 
   <div className="grid gap-8 xl:grid-cols-2">
     <ResumeStatsChart />

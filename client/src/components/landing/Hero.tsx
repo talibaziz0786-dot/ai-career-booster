@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import DemoVideoModal from "../ui/DemoVideoModal";
+import { Zap } from "lucide-react";
+
 import { useAuthStore } from "../../store/auth-store";
 
 
@@ -15,6 +17,14 @@ const isAuthenticated =
   );
 const [openDemo, setOpenDemo] =
   useState(false);
+
+  const handleAIProviderCTA = () => {
+    if (isAuthenticated) {
+      navigate("/settings");
+    } else {
+      navigate("/login");
+    }
+  };
 
   return (
     <section className="relative overflow-hidden pt-44 bg-gradient-to-b from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
@@ -58,6 +68,33 @@ const [openDemo, setOpenDemo] =
           AI Resume Builder, ATS Checker, Cover Letter Generator, LinkedIn
           Optimizer, Interview Prep and Job Tracker.
         </motion.p>
+
+        {/* AI Provider Connect Callout */}
+        <div
+          className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 rounded-2xl border border-blue-200 bg-blue-50 px-6 py-4 text-slate-900 backdrop-blur-sm dark:border-blue-900/30 dark:bg-blue-900/10 dark:text-white shadow-sm"
+        >
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <Zap className="h-5 w-5 text-blue-500" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-slate-900 dark:text-white">
+                Connect Your AI Provider
+              </p>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                Use CareerBoost AI features with your own API key. Supported
+                providers are listed in Settings.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={handleAIProviderCTA}
+            className="mt-4 sm:mt-0 rounded-xl bg-blue-600 px-8 py-4 font-semibold text-white transition-all hover:bg-blue-700 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-blue-900"
+            aria-label={isAuthenticated
+              ? "Go to AI Provider Settings"
+              : "Log in to connect your AI provider"}
+          >
+            {isAuthenticated ? "Go to Settings" : "Log in"}
+          </button>
+        </div>
 
         <motion.div
           initial={{ opacity: 0, y: 30 }}

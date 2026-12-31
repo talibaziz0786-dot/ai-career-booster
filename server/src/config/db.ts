@@ -9,8 +9,8 @@ export const connectDB = async () => {
     console.log(
       "✅ MongoDB Connected"
     );
-  } catch (error) {
-    console.error(error);
+  } catch {
+    console.error("MongoDB connection failed. Check MONGODB_URI and network access.");
 
     process.exit(1);
   }

@@ -20,7 +20,6 @@ export default function UserManagement() {
 
   const fetchUsers = async () => {
     try {
-      setLoading(true);
       const res = await api.get(`/api/admin/users?search=${search}`);
       if (res.data.success) setUsers(res.data.data);
     } catch {
@@ -31,6 +30,8 @@ export default function UserManagement() {
   };
 
   useEffect(() => {
+    // The fetch updates state after the network request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchUsers();
   }, [search]);
 

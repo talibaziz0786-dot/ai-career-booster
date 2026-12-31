@@ -42,6 +42,8 @@ export async function evaluateInterviewAnswer(
     await askAI({
       userId: data.userId,
       prompt,
+      module: "interview-evaluation",
+      enforceQuota: true,
     });
 
   const parsed =

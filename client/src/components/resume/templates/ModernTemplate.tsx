@@ -24,7 +24,7 @@ const resume =
       w-[794px]
       min-h-[1123px]
       mx-auto
-      bg-white
+      bg-white text-slate-900
       overflow-hidden
       rounded-md
       shadow-2xl

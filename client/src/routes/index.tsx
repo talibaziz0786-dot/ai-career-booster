@@ -17,6 +17,8 @@ import JobTrackerPage from "../pages/JobTrackerPage";
 import LinkedInOptimizerPage from "../pages/LinkedInOptimizerPage";
 import RootLayout from "../components/layout/RootLayout";
 import { adminRouter } from "./admin-routes";
+import CoverLetterPage from "../pages/CoverLetterPage";
+import ResumeAnalyzerPage from "../pages/ResumeAnalyzerPage";
 
 export const router = createBrowserRouter([
   {
@@ -28,6 +30,8 @@ export const router = createBrowserRouter([
       { path: "/register", element: <RegisterPage /> },
       { path: "/dashboard", element: <ProtectedRoute><DashboardPage /></ProtectedRoute> },
       { path: "/resume-builder", element: <ProtectedRoute><ResumeBuilderPage /></ProtectedRoute> },
+      { path: "/cover-letter", element: <ProtectedRoute><CoverLetterPage /></ProtectedRoute> },
+      { path: "/resume-analysis", element: <ProtectedRoute><ResumeAnalyzerPage /></ProtectedRoute> },
       { path: "/interview-prep", element: <ProtectedRoute><InterviewPrepPage /></ProtectedRoute> },
       { path: "/interview-result", element: <InterviewResultPage /> },
       { path: "/analytics", element: <InterviewAnalyticsPage /> },

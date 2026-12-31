@@ -1,6 +1,7 @@
 import type {
   AIProviderAdapter,
   AIResponse,
+  ProviderRequestOptions,
 } from "../types/provider.types.js";
 
 import {
@@ -17,7 +18,7 @@ import {
 } from "../utils/AIErrors.js";
 
 const DEFAULT_MODEL =
-  "gpt-5-mini";
+  "gpt-4o-mini";
 
 export class OpenAIProvider
   implements AIProviderAdapter
@@ -25,9 +26,26 @@ export class OpenAIProvider
   readonly name =
     "openai" as const;
 
-  async isAvailable(): Promise<boolean> {
-    const key =
-      process.env.OPENAI_API_KEY?.trim();
+  private readonly apiKey?: string;
+
+  constructor(apiKey?: string) {
+    this.apiKey = apiKey;
+  }
+
+  private resolveApiKey(
+    options?: ProviderRequestOptions
+  ): string | undefined {
+    return (
+      options?.apiKey ??
+      this.apiKey ??
+      process.env.OPENAI_API_KEY?.trim()
+    );
+  }
+
+  async isAvailable(
+    options?: ProviderRequestOptions
+  ): Promise<boolean> {
+    const key = this.resolveApiKey(options);
 
     return Boolean(
       key &&
@@ -36,10 +54,10 @@ export class OpenAIProvider
   }
 
   async generate(
-    prompt: string
+    prompt: string,
+    options?: ProviderRequestOptions
   ): Promise<AIResponse> {
-    const apiKey =
-      process.env.OPENAI_API_KEY?.trim();
+    const apiKey = this.resolveApiKey(options);
 
     if (
       !apiKey ||
@@ -54,7 +72,7 @@ export class OpenAIProvider
       );
     }
 
-    const model =
+    let model =
       process.env.OPENAI_MODEL?.trim() ||
       DEFAULT_MODEL;
 
@@ -62,11 +80,11 @@ export class OpenAIProvider
       Date.now();
 
     try {
-      const response =
-        await aiHttp.post(
+      const request = (selectedModel: string) =>
+        aiHttp.post(
           "https://api.openai.com/v1/chat/completions",
           {
-            model,
+            model: selectedModel,
 
             messages: [
               {
@@ -91,6 +109,11 @@ export class OpenAIProvider
             },
           }
         );
+      let response = await request(model);
+      if (response.status === 404 && response.data?.error?.code === "model_not_found" && model !== DEFAULT_MODEL) {
+        model = DEFAULT_MODEL;
+        response = await request(model);
+      }
 
       const latency =
         Date.now() - startedAt;
@@ -123,8 +146,7 @@ export class OpenAIProvider
       }
 
       if (
-        response.status === 401 ||
-        response.status === 403
+        response.status === 401
       ) {
         throw new AIProviderError(
           "OpenAI authentication failed. Check OPENAI_API_KEY.",

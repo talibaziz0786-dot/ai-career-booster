@@ -18,7 +18,6 @@ export default function ContentManagement() {
 
   const fetchTemplates = async () => {
     try {
-      setLoading(true);
       const res = await api.get("/api/admin/content/templates");
       if (res.data.success) setTemplates(res.data.data);
     } catch {
@@ -29,6 +28,8 @@ export default function ContentManagement() {
   };
 
   useEffect(() => {
+    // The fetch updates state after the network request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTemplates();
   }, []);
 
@@ -43,11 +44,7 @@ export default function ContentManagement() {
     formData.append("template", file);
 
     try {
-      const res = await api.post("/api/admin/content/templates", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
+      const res = await api.post("/api/admin/content/templates", formData);
       if (res.data.success) {
         toast.success("Template uploaded successfully");
         fetchTemplates();
@@ -61,7 +58,7 @@ export default function ContentManagement() {
   const handleDelete = async (id: string) => {
     if (!window.confirm("Delete this template?")) return;
     try {
-      const res = await api.delete(`/admin/content/templates/${id}`);
+      const res = await api.delete(`/api/admin/content/templates/${id}`);
       if (res.data.success) {
         toast.success("Template deleted successfully");
         fetchTemplates();
@@ -82,6 +79,7 @@ export default function ContentManagement() {
         <div className="flex items-center gap-4">
           <input
             type="file"
+            accept=".pdf,.docx"
             onChange={handleFileChange}
             className="border px-4 py-2 rounded-xl text-sm"
           />

@@ -20,7 +20,7 @@ min-h-[1123px]
 overflow-hidden
 mx-auto
 rounded-md
-bg-white
+bg-white text-slate-900
 shadow-2xl
 "
 >

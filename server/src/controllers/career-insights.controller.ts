@@ -1,3 +1,4 @@
+import { respondToAIError } from "../middleware/ai-error.js";
 ﻿import type { Response } from "express";
 import type { AuthRequest } from "../middleware/auth.middleware.js";
 
@@ -47,6 +48,8 @@ Return ONLY valid JSON.
 const result = await askAI({
     userId: req.user.id,
     prompt,
+    module: "career-insights",
+    enforceQuota: true,
 });
 
     const rawContent =
@@ -69,6 +72,28 @@ const result = await askAI({
     });
 
   } catch (error) {
+    if (respondToAIError(res, error)) return;
+    const err = error as { code?: string; message?: string };
+
+    if (err.code === "AI_QUOTA_EXCEEDED") {
+      res.status(429).json({
+        success: false,
+        message:
+          "Daily AI task limit reached. Please try again tomorrow or upgrade your plan.",
+        code: "AI_QUOTA_EXCEEDED",
+      });
+      return;
+    }
+
+    if (err.code === "KEY_RESOLUTION_FAILED") {
+      res.status(500).json({
+        success: false,
+        message:
+          "Unable to process your AI provider key. Please re-save your key in Settings.",
+        code: "KEY_RESOLUTION_FAILED",
+      });
+      return;
+    }
 
     console.error(
       "Career Insight Error:",
@@ -80,6 +105,5 @@ const result = await askAI({
       message:
         "Failed to generate insights",
     });
-
   }
 };

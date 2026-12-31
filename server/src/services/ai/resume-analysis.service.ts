@@ -179,7 +179,7 @@ ${cleanResume}
 `;
 
 const aiResponse =
-await askAI({ userId, prompt });
+await askAI({ userId, prompt, module: "resume-analysis", enforceQuota: true });
 
 const parsed =
 parseAIJson(

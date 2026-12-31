@@ -1,15 +1,6 @@
 ﻿import { runAI } from "../../lib/ai/ai-orchestrator.js";
 
 import {
-  retryAI,
-} from "../../lib/ai/utils/ai-retry.js";
-
-import {
-  getAIFromCache,
-  setAIInCache,
-} from "../../lib/ai/utils/ai-cache.js";
-
-import {
   parseAIJson,
 } from "../../lib/ai/utils/ai-json.js";
 
@@ -41,7 +32,7 @@ function isObject(
 
 export async function generateCareerIntelligence(
   userId: string,
-  cacheKey: string,
+  _cacheKey: string,
   resumeText: string
 ): Promise<ResumeIntelligence> {
   if (!userId?.trim()) {
@@ -59,20 +50,9 @@ export async function generateCareerIntelligence(
     );
   }
 
-  const cached =
-    getAIFromCache<ResumeIntelligence>(
-      cacheKey
-    );
-
-  if (cached) {
-    return cached;
-  }
-
   const startedAt = Date.now();
 
-  const response = await retryAI(
-    async () =>
-      runAI({
+  const response = await runAI({
         userId,
 
         module:
@@ -94,8 +74,7 @@ ${resumeText}
          * by the centralized quota system.
          */
         enforceQuota: true,
-      })
-  );
+      });
 
   const parsed =
     parseAIJson(
@@ -142,17 +121,7 @@ ${resumeText}
   const result =
   parsed as unknown as ResumeIntelligence;
 
-  /*
-   * Cache only a successfully validated
-   * AI response.
-   */
-  setAIInCache(
-    cacheKey,
-    result,
-    30
-  );
-
-  logAIRequest({
+logAIRequest({
     module:
       "career-intelligence",
 

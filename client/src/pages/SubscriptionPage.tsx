@@ -1,6 +1,9 @@
 import { motion } from "framer-motion";
 import { CheckCircle2 } from "lucide-react";
 import { useEffect } from "react";
+import { useState } from "react";
+import toast from "react-hot-toast";
+import { purchasePlan, type PaidPlan } from "../api/payment.api";
 
 import {
   useSubscriptionStore,
@@ -13,14 +16,14 @@ import {
 const freeFeatures = [
   "Resume Builder",
   "Basic ATS Score",
-  "2 AI Interviews",
-  "Limited AI Credits",
+  "One platform-funded AI task per UTC day",
+  "Bring your own AI provider key",
 ];
 
 const proFeatures = [
-  "Unlimited Resume Builder",
-  "Unlimited ATS Analysis",
-  "Unlimited AI Interviews",
+  "Higher daily AI limits",
+  "ATS Analysis",
+  "AI Interviews",
   "Premium AI Resume",
   "Premium AI Cover Letter",
   "LinkedIn Optimizer",
@@ -29,11 +32,26 @@ const proFeatures = [
 ];
 
 export default function SubscriptionPage() {
+  const [paying, setPaying] = useState(false);
   const {
   plan,
   setSubscription,
 } =
 useSubscriptionStore();
+
+async function upgrade(selected: PaidPlan) {
+  if (paying) return;
+  setPaying(true);
+  try {
+    await purchasePlan(selected);
+    const response = await getSubscription();
+    setSubscription({ plan: response.subscription.plan, status: response.subscription.status,
+      expiresAt: response.subscription.expiresAt ?? null, trialEnd: response.subscription.trialEnd ?? null });
+    toast.success("Payment verified and subscription updated.");
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : "Payment unavailable.");
+  } finally { setPaying(false); }
+}
 
 useEffect(() => {
 
@@ -263,7 +281,7 @@ Upgrade Anytime
 
             </div>
 
-            <button
+            <button disabled={paying} onClick={() => void upgrade("pro-monthly")}
               className="
               mt-12
               w-full
@@ -284,6 +302,7 @@ plan === "pro-yearly"
 : "Upgrade to Pro"}
             </button>
 
+            <button disabled={paying} onClick={() => void upgrade("pro-yearly")} className="mt-4 w-full rounded-xl border p-3 text-white">Yearly Pro ₹1,999</button>
           </motion.div>
 
         </div>

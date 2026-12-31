@@ -16,7 +16,6 @@ export default function SystemHealth() {
 
   const fetchStatuses = async () => {
     try {
-      setLoading(true);
       const res = await api.get("/api/admin/system/status");
       if (res.data.success) setStatuses(res.data.data);
     } catch {
@@ -27,6 +26,8 @@ export default function SystemHealth() {
   };
 
   useEffect(() => {
+    // The fetch updates state after the network request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchStatuses();
   }, []);
 

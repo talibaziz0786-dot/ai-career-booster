@@ -30,6 +30,8 @@ export async function generateInterviewAnswer(
   const response = await askAI({
     userId: data.userId,
     prompt,
+    module: "interview-answer",
+    enforceQuota: true,
   });
 
   const parsed = parseAIJson(response.content);

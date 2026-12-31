@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { logAdminAction } from "../../middleware/admin.middleware.js";
 import Template from "../../models/template.model.js";
+import { templateStorageConfigured, uploadTemplate } from "../../services/template-storage.service.js";
 
 export const getAllTemplates = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -22,9 +23,12 @@ export const getAllTemplates = async (req: Request, res: Response): Promise<void
 
 export const createTemplate = async (req: Request, res: Response): Promise<void> => {
   try {
+    if (req.file && !templateStorageConfigured()) {
+      res.status(503).json({ success: false, message: "Template storage is not configured." }); return;
+    }
     const name = req.body.name || (req.file ? req.file.originalname : "Default Template");
     const type = req.body.type || "Resume";
-    const fileUrl = req.file ? `/uploads/${req.file.filename}` : "";
+    const fileUrl = req.file ? await uploadTemplate(req.file) : "";
 
     const newTemplate = await Template.create({ name, type, fileUrl });
 

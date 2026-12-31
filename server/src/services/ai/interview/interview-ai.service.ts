@@ -220,6 +220,8 @@ ${safeQuestionCount}
     await askAI({
       userId,
       prompt,
+      module: "interview",
+      enforceQuota: true,
     });
 
   const parsed =

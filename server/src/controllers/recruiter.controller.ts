@@ -1,3 +1,4 @@
+import { respondToAIError } from "../middleware/ai-error.js";
 import type { Request, Response } from "express";
 
 import {
@@ -54,6 +55,7 @@ return res.status(200).json({
 
 
 } catch (error) {
+    if (respondToAIError(res, error)) return;
 console.error(
 "Recruiter Simulation Error:",
 error

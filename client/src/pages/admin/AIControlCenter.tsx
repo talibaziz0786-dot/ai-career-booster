@@ -16,7 +16,6 @@ export default function AIControlCenter() {
 
   const fetchProviders = async () => {
     try {
-      setLoading(true);
       const res = await api.get("/api/admin/ai/providers");
       if (res.data.success) setProviders(res.data.data);
     } catch {
@@ -27,6 +26,8 @@ export default function AIControlCenter() {
   };
 
   useEffect(() => {
+    // The fetch updates state after the network request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchProviders();
   }, []);
 

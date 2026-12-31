@@ -71,6 +71,7 @@ export interface CoverLetterResult {
 ========================================== */
 
 export interface GenerateCoverLetterResponse {
+  id: string;
   success: boolean;
 
   message: string;

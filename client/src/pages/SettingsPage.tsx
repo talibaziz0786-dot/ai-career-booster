@@ -13,6 +13,8 @@ import {
 
 import { useSettingsStore } from "../store/settings-store";
 
+import { AIProviderSettings } from "../components/settings/AIProviderSettings";
+
 /* =========================================================
    Types
 ========================================================= */
@@ -303,9 +305,11 @@ export default function SettingsPage() {
      Sync Store → Local State
   ======================================================= */
 
-  useEffect(() => {
+  const [previousSettings, setPreviousSettings] = useState(settings);
+  if (previousSettings !== settings) {
+    setPreviousSettings(settings);
     setLocalSettings(settings);
-  }, [settings]);
+  }
 
   /* =======================================================
      Generic Strongly-Typed Change Handler
@@ -621,6 +625,11 @@ export default function SettingsPage() {
               />
             </div>
           </SettingsSection>
+
+          {/* =================================================
+              AI Provider Settings
+          ================================================== */}
+          <AIProviderSettings />
 
           {/* =================================================
               Save Bar

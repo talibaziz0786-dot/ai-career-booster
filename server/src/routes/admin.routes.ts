@@ -1,4 +1,6 @@
 import { Router } from "express";
+import multer from "multer";
+import path from "node:path";
 
 import { authMiddleware } from "../middleware/auth.middleware.js";
 import { requireAdminRole } from "../middleware/admin.middleware.js";
@@ -24,6 +26,15 @@ import { getLogs } from "../controllers/admin/logs.controller.js";
 import { getSecuritySettings, updateSecuritySetting } from "../controllers/admin/security.controller.js";
 
 const router = Router();
+const templateUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+    if (![".pdf", ".docx"].includes(extension)) { callback(new Error("Only PDF and DOCX templates are supported.")); return; }
+    callback(null, true);
+  },
+}).single("template");
 
 /* ==========================================================
    Admin Dashboard
@@ -75,10 +86,10 @@ router.get("/analytics/overview", authMiddleware, requireAdminRole, getAnalytics
    ========================================================= */
 
 router.get("/templates", authMiddleware, requireAdminRole, getAllTemplates);
-router.post("/templates", authMiddleware, requireAdminRole, createTemplate);
+router.post("/templates", authMiddleware, requireAdminRole, templateUpload, createTemplate);
 router.delete("/templates/:id", authMiddleware, requireAdminRole, deleteTemplate);
 router.get("/content/templates", authMiddleware, requireAdminRole, getAllTemplates);
-router.post("/content/templates", authMiddleware, requireAdminRole, createTemplate);
+router.post("/content/templates", authMiddleware, requireAdminRole, templateUpload, createTemplate);
 router.delete("/content/templates/:id", authMiddleware, requireAdminRole, deleteTemplate);
 
 /* ==========================================================

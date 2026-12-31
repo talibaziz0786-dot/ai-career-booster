@@ -18,7 +18,7 @@ export default function LanguageSelector() {
       value={language}
       onChange={(e) =>
         setLanguage(
-          e.target.value as any
+          e.target.value as typeof language
         )
       }
       className="

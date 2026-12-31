@@ -16,7 +16,6 @@ export default function AdminDashboard() {
 
   const fetchDashboard = async () => {
     try {
-      setLoading(true);
       const res = await api.get("/api/admin/dashboard");
       if (res.data.success) setData(res.data.data);
     } catch {
@@ -26,7 +25,11 @@ export default function AdminDashboard() {
     }
   };
 
-  useEffect(() => { fetchDashboard(); }, []);
+  useEffect(() => {
+    // The fetch updates state after the network request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchDashboard();
+  }, []);
 
   return (
     <div className="space-y-6">

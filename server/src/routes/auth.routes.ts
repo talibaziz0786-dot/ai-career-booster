@@ -1,3 +1,4 @@
+import { requireTrustedCookieOrigin } from "../middleware/cookie-origin.js";
 import {
   Router,
 } from "express";
@@ -48,6 +49,7 @@ router.post(
 
 router.post(
   "/refresh",
+  requireTrustedCookieOrigin,
   refreshTokenController
 );
 
@@ -67,6 +69,7 @@ router.get(
 
 router.post(
   "/logout",
+  requireTrustedCookieOrigin,
   logoutUser
 );
 

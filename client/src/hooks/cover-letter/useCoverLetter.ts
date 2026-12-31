@@ -25,6 +25,8 @@ export function useCoverLetter() {
     setResult,
 
     addHistory,
+    setHistory,
+    removeHistory,
   } = useCoverLetterStore();
 
   /* ==========================================================
@@ -58,7 +60,7 @@ export function useCoverLetter() {
         );
 
         addHistory({
-          id: crypto.randomUUID(),
+          id: response.id,
 
           companyName:
             input.companyName,
@@ -76,11 +78,11 @@ export function useCoverLetter() {
         toast.success(
           "Cover Letter Generated Successfully"
         );
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error(error);
 
         toast.error(
-          error?.message ??
+          (error instanceof Error ? error.message : undefined) ??
             "Unable to generate cover letter."
         );
       } finally {
@@ -108,13 +110,11 @@ export function useCoverLetter() {
         const response =
           await CoverLetterAPI.getCoverLetterHistory();
 
-        console.log(
-          response
-        );
+        setHistory(response.data);
       } catch (error) {
         console.error(error);
       }
-    }, []);
+    }, [setHistory]);
 
 
       /* ==========================================================
@@ -127,6 +127,7 @@ export function useCoverLetter() {
         await CoverLetterAPI.deleteCoverLetter(
           id
         );
+        removeHistory(id);
 
         toast.success(
           "Cover Letter deleted."
@@ -138,7 +139,7 @@ export function useCoverLetter() {
           "Unable to delete cover letter."
         );
       }
-    }, []);
+    }, [removeHistory]);
 
   /* ==========================================================
      Export PDF

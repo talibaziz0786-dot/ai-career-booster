@@ -39,6 +39,8 @@ export async function analyzeResumeWithAI(
     await askAI({
       userId,
       prompt,
+      module: "resume-analysis",
+      enforceQuota: true,
     });
 
   const rawContent =
@@ -51,17 +53,7 @@ export async function analyzeResumeWithAI(
     );
   }
 
-  console.log(
-    "========== AI RESUME ANALYSIS =========="
-  );
 
-  console.log(
-    rawContent
-  );
-
-  console.log(
-    "========================================"
-  );
 
   /* ========================================================
      Extract JSON Object
@@ -86,11 +78,6 @@ export async function analyzeResumeWithAI(
     console.error(
       "Resume Analysis JSON Parse Error:",
       error
-    );
-
-    console.error(
-      "Resume Analysis Raw Response:",
-      rawContent
     );
 
     throw new Error(

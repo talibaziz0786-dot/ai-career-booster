@@ -10,6 +10,10 @@ export function getInterviewError(
   error: unknown
 ): InterviewError {
   if (error instanceof AxiosError) {
+    const message = error.response?.data?.message;
+    if (typeof message === "string" && (error.response?.status === 429 || error.response?.status === 503)) {
+      return { title: "AI request failed", message };
+    }
     const status =
       error.response?.status;
 

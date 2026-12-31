@@ -1,5 +1,5 @@
 export function calculateReadiness(
-  sessions: any[]
+  sessions: { overallScore: number }[]
 ) {
 
   if (

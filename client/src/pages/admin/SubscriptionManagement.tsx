@@ -340,7 +340,9 @@ export default function SubscriptionManagement() {
   ======================================================= */
 
   useEffect(() => {
-    void fetchSubs();
+    // The fetch updates state after the network request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchSubs();
   }, [fetchSubs]);
 
   /* =======================================================

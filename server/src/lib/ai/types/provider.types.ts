@@ -1,7 +1,8 @@
 export type AIProviderName =
   | "openai"
   | "gemini"
-  | "openrouter";
+  | "openrouter"
+  | "groq" | "mistral" | "deepseek" | "xai" | "cerebras" | "fireworks" | "sambanova";
 
 export type AIProvider =
   AIProviderName;
@@ -21,15 +22,21 @@ export interface AIResponse {
   tokensUsed?: number;
 }
 
+export interface ProviderRequestOptions {
+  apiKey?: string;
+}
+
 export interface AIProviderAdapter {
   readonly name:
     AIProviderName;
 
-  isAvailable():
-    Promise<boolean>;
+  isAvailable(
+    options?: ProviderRequestOptions
+  ): Promise<boolean>;
 
   generate(
-    prompt: string
+    prompt: string,
+    options?: ProviderRequestOptions
   ): Promise<AIResponse>;
 }
 

@@ -5,7 +5,7 @@ import InterviewAnalytics from "../components/interview/InterviewAnalytics";
 export default function InterviewAnalyticsPage() {
 
   const [sessions, setSessions] =
-    useState([]);
+    useState<{ _id: string; category: string; createdAt: string; overallScore: number; technicalScore: number; communicationScore: number; confidenceScore: number }[]>([]);
 
   useEffect(() => {
 
@@ -27,7 +27,7 @@ export default function InterviewAnalyticsPage() {
 
   const chartData =
     sessions.map(
-      (session: any) => ({
+      (session) => ({
         date:
           new Date(
             session.createdAt

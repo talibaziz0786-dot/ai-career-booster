@@ -1,3 +1,4 @@
+import { crossSiteCookies } from "../middleware/cookie-origin.js";
 import type {
   Request,
   Response,
@@ -538,8 +539,7 @@ export const logoutUser =
             process.env.NODE_ENV ===
             "production",
 
-          sameSite:
-            "strict",
+          sameSite: crossSiteCookies ? "none" : "strict",
 
           path: "/",
         }
@@ -558,8 +558,7 @@ export const logoutUser =
             process.env.NODE_ENV ===
             "production",
 
-          sameSite:
-            "strict",
+          sameSite: crossSiteCookies ? "none" : "strict",
 
           path: "/api/auth",
         }

@@ -1,3 +1,4 @@
+import { respondToAIError } from "../middleware/ai-error.js";
 import type {
 Response,
 } from "express";
@@ -54,16 +55,37 @@ message:
     analysis,
   });
 } catch (error) {
-  console.error(
-    "Resume Analysis Controller Error:",
-    error
-  );
+    if (respondToAIError(res, error)) return;
+    const err = error as { code?: string; message?: string };
 
-  return res.status(500).json({
-    success: false,
-    message:
-      "Resume analysis failed.",
-  });
-}
+    if (err.code === "AI_QUOTA_EXCEEDED") {
+      return res.status(429).json({
+        success: false,
+        message:
+          "Daily AI task limit reached. Please try again tomorrow or upgrade your plan.",
+        code: "AI_QUOTA_EXCEEDED",
+      });
+    }
+
+    if (err.code === "KEY_RESOLUTION_FAILED") {
+      return res.status(500).json({
+        success: false,
+        message:
+          "Unable to process your AI provider key. Please re-save your key in Settings.",
+        code: "KEY_RESOLUTION_FAILED",
+      });
+    }
+
+    console.error(
+      "Resume Analysis Controller Error:",
+      error
+    );
+
+    return res.status(500).json({
+      success: false,
+      message:
+        "Resume analysis failed.",
+    });
+  }
 
 };

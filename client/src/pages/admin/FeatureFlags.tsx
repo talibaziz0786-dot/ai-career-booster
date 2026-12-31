@@ -16,7 +16,6 @@ export default function FeatureFlags() {
 
   const fetchFlags = async () => {
     try {
-      setLoading(true);
       const res = await api.get("/api/admin/feature-flags");
       if (res.data.success) setFlags(res.data.data);
     } catch {
@@ -27,6 +26,8 @@ export default function FeatureFlags() {
   };
 
   useEffect(() => {
+    // The fetch updates state after the network request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchFlags();
   }, []);
 

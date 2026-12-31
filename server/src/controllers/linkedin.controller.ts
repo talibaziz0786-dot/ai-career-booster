@@ -1,3 +1,4 @@
+import { respondToAIError } from "../middleware/ai-error.js";
 import type { Response } from "express";
 
 import type {
@@ -108,6 +109,7 @@ export async function optimizeLinkedInController(
       data: result,
     });
   } catch (error) {
+    if (respondToAIError(res, error)) return;
     console.error(
       "LinkedIn Optimizer Error:",
       error
@@ -153,6 +155,7 @@ export async function getLinkedInHistoryController(
       data: history,
     });
   } catch (error) {
+    if (respondToAIError(res, error)) return;
     console.error(error);
 
     return res.status(500).json({
@@ -202,6 +205,7 @@ export async function deleteLinkedInHistoryController(
       message: "History deleted successfully.",
     });
   } catch (error) {
+    if (respondToAIError(res, error)) return;
     console.error(error);
 
     return res.status(500).json({

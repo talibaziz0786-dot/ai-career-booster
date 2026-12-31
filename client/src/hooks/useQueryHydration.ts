@@ -1,39 +1,5 @@
-import {
-  useEffect,
-  useState,
-} from "react";
-
-import {
-  useIsRestoring,
-} from "@tanstack/react-query";
-
-/* ==========================================================
-   Hook
-========================================================== */
-
+import { useIsRestoring } from "@tanstack/react-query";
 export function useQueryHydration() {
-  const isRestoring =
-    useIsRestoring();
-
-  const [
-    hydrationComplete,
-    setHydrationComplete,
-  ] = useState(false);
-
-  useEffect(() => {
-    if (!isRestoring) {
-      setHydrationComplete(
-        true
-      );
-    }
-  }, [
-    isRestoring,
-  ]);
-
-  return {
-    isHydrating:
-      !hydrationComplete,
-
-    hydrationComplete,
-  };
+  const isHydrating = useIsRestoring();
+  return { isHydrating, hydrationComplete: !isHydrating };
 }

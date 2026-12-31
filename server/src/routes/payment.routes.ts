@@ -8,9 +8,12 @@ import {
 
 import {
   createOrder,
+  verifyPayment,
 } from "../controllers/payment.controller.js";
 
 const router = Router();
+
+router.post("/verify", authMiddleware, verifyPayment);
 
 router.post(
 

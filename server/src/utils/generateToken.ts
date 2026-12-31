@@ -1,3 +1,4 @@
+import { crossSiteCookies } from "../middleware/cookie-origin.js";
 import type {
   Response,
 } from "express";
@@ -61,7 +62,7 @@ function getCookieOptions() {
     secure: isProduction,
 
     sameSite:
-      "strict" as const,
+      crossSiteCookies ? "none" as const : "strict" as const,
   };
 }
 

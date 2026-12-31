@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -214,17 +213,13 @@ export default function ProfileEditForm({
      Sync User
   ======================================================== */
 
-  useEffect(() => {
-    setFormData(
-      buildFormData(
-        user
-      )
-    );
-
+  const [previousUser, setPreviousUser] = useState(user);
+  if (previousUser !== user) {
+    setPreviousUser(user);
+    setFormData(buildFormData(user));
     setError(null);
-
     setSuccess(null);
-  }, [user]);
+  }
 
   /* ========================================================
      Change Handler

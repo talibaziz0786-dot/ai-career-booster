@@ -1,11 +1,6 @@
 ﻿import { runAI } from "../../../../lib/ai/ai-orchestrator.js";
 
 import {
-  getAIFromCache,
-  setAIInCache,
-} from "../../../../lib/ai/utils/ai-cache.js";
-
-import {
   logAIRequest,
 } from "../../../../lib/ai/utils/ai-logger.js";
 
@@ -94,17 +89,6 @@ function sanitizeResumeInput(
  * Builds a deterministic cache key without allowing
  * accidental whitespace differences to create duplicate entries.
  */
-function createCacheKey(
-  language: string,
-  resume: string
-): string {
-  return [
-    "resume-builder",
-    language,
-    resume,
-  ].join(":");
-}
-
 export async function buildResume(
   userId: string,
   resumeText: string,
@@ -157,21 +141,6 @@ export async function buildResume(
     );
   }
 
-  const cacheKey =
-    createCacheKey(
-      normalizedLanguage,
-      normalizedResume
-    );
-
-  const cached =
-    getAIFromCache(
-      cacheKey
-    );
-
-  if (cached) {
-    return cached;
-  }
-
   const startedAt =
     Date.now();
 
@@ -216,16 +185,7 @@ ${normalizedResume}
     );
   }
 
-  /**
-   * Only validated AI output is cached.
-   */
-  setAIInCache(
-    cacheKey,
-    parsed,
-    30
-  );
-
-  logAIRequest({
+logAIRequest({
     module:
       "resume-builder",
 
