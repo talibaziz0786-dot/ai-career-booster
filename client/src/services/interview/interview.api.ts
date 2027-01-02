@@ -70,6 +70,7 @@ export interface GenerateQuestionRequest {
   skills: string[];
 
   history: InterviewHistoryItem[];
+
 }
 
 /* =========================================================
@@ -107,6 +108,12 @@ export interface CareerInsightRequest {
 ========================================================= */
 
 export interface SaveInterviewSessionRequest {
+  questions?: string[];
+  answers?: string[];
+  technicalScore?: number;
+  communicationScore?: number;
+  confidenceScore?: number;
+  improvements?: string[];
   category: string;
 
   difficulty:

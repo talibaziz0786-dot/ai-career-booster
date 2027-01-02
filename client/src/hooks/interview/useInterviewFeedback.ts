@@ -9,6 +9,7 @@ import {
 } from "../../services/interview/interview.api";
 
 import toast from "react-hot-toast";
+import axios from "axios";
 
 export function useInterviewFeedback() {
 
@@ -26,8 +27,6 @@ export function useInterviewFeedback() {
     language,
 
     history,
-
-    answers,
 
     currentAnswer,
 
@@ -67,18 +66,6 @@ export function useInterviewFeedback() {
         /* =====================================
            Answers
         ===================================== */
-
-        const finalAnswers = [
-
-          ...answers,
-
-          ...(currentAnswer.trim()
-
-            ? [currentAnswer]
-
-            : []),
-
-        ];
 
         /* =====================================
            History
@@ -142,6 +129,8 @@ return;
 
         }
 
+        const finalAnswers = finalHistory.map(item => item.answer ?? "");
+
         /* =====================================
            Feedback
         ===================================== */
@@ -199,32 +188,15 @@ return;
 
         }
 
-        /* =====================================
-           Career Insights
-        ===================================== */
-
-        const insights =
-          await InterviewAPI.generateCareerInsights({
-
-            overallScore:
-              feedback.data.overallScore,
-
-            strengths:
-              feedback.data.strengths,
-
-            weaknesses:
-              feedback.data.weaknesses,
-
-          });
-
-        setCareerInsights(
-          insights.insights
-        );
+        // Reuse feedback for the report without a second billable AI request.
+        setCareerInsights({ focusAreas: feedback.data.weaknesses ?? [],
+          recommendedProjects: [], careerAdvice: feedback.data.recruiterVerdict ?? "" });
 
         /* =====================================
            Save Session
         ===================================== */
 
+        try {
         await InterviewAPI.saveInterviewSession({
 
           category,
@@ -245,6 +217,12 @@ return;
 
           history:
             finalHistory,
+          questions: finalHistory.map(item => item.question),
+          answers: finalAnswers,
+          technicalScore: feedback.data.technicalScore,
+          communicationScore: feedback.data.communicationScore,
+          confidenceScore: feedback.data.confidenceScore,
+          improvements: feedback.data.improvements,
 
           overallScore:
             feedback.data.overallScore,
@@ -258,10 +236,12 @@ return;
           weaknesses:
             feedback.data.weaknesses,
 
-          recommendations:
-            feedback.data.recommendations,
+          recommendations: feedback.data.improvements ?? [],
 
         });
+        } catch {
+          toast.error("Report generated, but saving history failed.");
+        }
 
         toast.success(
   "Interview completed successfully."
@@ -275,11 +255,9 @@ navigate(
 
       } catch (error) {
 
-       console.error(error);
-
-toast.error(
-  "Unable to generate interview report."
-);
+        const message = axios.isAxiosError<{ message?: string }>(error)
+          ? error.response?.data?.message : undefined;
+        toast.error(message ?? "Unable to generate interview report. Please try again.");
 
       } finally {
 
@@ -290,8 +268,6 @@ toast.error(
       }
 
     }, [
-
-      answers,
 
       category,
 
