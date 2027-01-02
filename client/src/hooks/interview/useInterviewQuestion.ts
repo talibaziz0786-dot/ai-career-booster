@@ -37,6 +37,7 @@ export function useInterviewQuestion() {
 
     interviewStarted,
     startInterview,
+    clearInterviewSession,
 
     addAnswer,
     updateHistoryAnswer,
@@ -74,6 +75,7 @@ export function useInterviewQuestion() {
               interviewType,
 
               language,
+              customTopic: customTopic.trim() || undefined,
 
               history: [],
 
@@ -96,6 +98,7 @@ export function useInterviewQuestion() {
             );
           }
 
+          clearInterviewSession();
           addQuestion(
             question.question
           );
@@ -169,6 +172,7 @@ export function useInterviewQuestion() {
         setLoading,
         setQuestion,
         startInterview,
+        clearInterviewSession,
       ]
     );
 
@@ -221,6 +225,7 @@ export function useInterviewQuestion() {
                     : resumeSkills,
 
               language,
+              customTopic: customTopic.trim() || undefined,
 
               history,
             });

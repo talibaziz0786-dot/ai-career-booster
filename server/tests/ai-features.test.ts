@@ -38,6 +38,14 @@ beforeEach(() => {
   m.post.mockResolvedValue({ status: 200, data: { choices: [{ message: { content: JSON.stringify(fixture) } }] } });
 });
 describe("AI service smoke tests with mocked provider", () => {
+  it("uses the custom interview subject even when the category differs", async () => {
+    const result = await generateInterviewQuestion({
+      userId: "u", profession: "React", customTopic: "Urdu", skills: ["Urdu"],
+      interviewType: "skill", difficulty: "intermediate", language: "hindi", history: [],
+    });
+    expect(result.skill).toBe("Urdu");
+    expect(m.post.mock.calls[0][1].messages[1].content).toContain("Custom Topic: Urdu");
+  });
   const input = { userId: "u", profession: "Engineer", role: "Developer", interviewType: "skill" as const,
     difficulty: "intermediate" as const, language: "english" as const, skill: "TS", currentSkill: "TS",
     question: "Explain TS", answer: "Types", previousQuestions: [], previousScores: [],

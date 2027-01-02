@@ -49,6 +49,7 @@ export interface InterviewQuestionResponse {
 ========================================================= */
 
 export interface GenerateQuestionRequest {
+  customTopic?: string;
   category: string;
 
   difficulty:

@@ -203,6 +203,7 @@ export const getQuestion = async (
 
     const role =
       body.role;
+    const customTopic = cleanString(body.customTopic);
 
     const rawInterviewType =
       body.interviewType ??
@@ -369,6 +370,7 @@ export const getQuestion = async (
         role:
           cleanedRole ||
           undefined,
+        customTopic: customTopic || undefined,
 
         interviewType,
 

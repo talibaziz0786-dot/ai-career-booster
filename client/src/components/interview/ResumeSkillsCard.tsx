@@ -12,6 +12,7 @@ export default function ResumeSkillsCard() {
   const toggleSkill = (
     skill: string
   ) => {
+    setCustomTopic("");
     const exists =
       selectedSkills.includes(skill);
 
@@ -159,7 +160,10 @@ console.log(
             id="custom-interview-subject"
             type="text"
             value={customTopic}
-            onChange={(e) => setCustomTopic(e.target.value)}
+            onChange={(e) => {
+              setCustomTopic(e.target.value);
+              if (e.target.value.trim()) setSelectedSkills([]);
+            }}
             placeholder="e.g. System Design, React Advanced, Node.js Microservices..."
             className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-800 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />

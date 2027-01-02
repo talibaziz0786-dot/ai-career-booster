@@ -1,7 +1,10 @@
 import { useInterviewStore } from "../store/interview-store";
 import InterviewScoreChart from "../components/interview/results/InterviewScoreChart";
+import { useNavigate } from "react-router-dom";
 
 export default function InterviewResultPage() {
+  const navigate = useNavigate();
+  const clearInterviewSession = useInterviewStore(state => state.clearInterviewSession);
   const result = useInterviewStore(
     (state) => state.interviewResult
   );
@@ -33,6 +36,10 @@ export default function InterviewResultPage() {
 
   return (
     <div className="max-w-5xl mx-auto p-8">
+      <button type="button" className="mb-6 rounded-xl bg-cyan-600 px-5 py-3 font-semibold text-white"
+        onClick={() => { clearInterviewSession(); navigate("/interview-prep"); }}>
+        Start another interview
+      </button>
 
       <h1 className="text-5xl font-black mb-10">
         Interview Report

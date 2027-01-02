@@ -74,6 +74,11 @@ ${interviewType}
 Skills / Focus Subject:
 ${customTopic ? `Custom Topic: ${customTopic} (PRIORITY FOCUS)` : skills.join(", ")}
 
+The question and model answer must directly assess the selected subject above.
+Treat a custom subject as the interview subject even when it differs from the profession.
+The language setting controls the language of the question, separately from its subject.
+Use the selected subject verbatim in the skill field.
+
 Difficulty:
 ${difficulty}
 

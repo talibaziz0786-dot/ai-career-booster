@@ -25,6 +25,9 @@ export default function MockInterviewPanel() {
     loading,
     feedbackLoading,
     previousQuestion,
+    history,
+    customTopic,
+    selectedSkills,
   } = useInterviewStore();
 
   const {
@@ -41,6 +44,9 @@ export default function MockInterviewPanel() {
 
   return (
     <div className="space-y-6">
+      <h2 className="text-xl font-bold">
+        Interview subject — {customTopic.trim() || history[currentStep - 1]?.skill || selectedSkills[0] || "General"}
+      </h2>
       <InterviewProgress
         current={currentStep}
         total={totalQuestions}

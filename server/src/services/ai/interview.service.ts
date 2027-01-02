@@ -96,9 +96,11 @@ export async function generateInterviewQuestion(
     );
   }
 
+  const focus = data.customTopic?.trim() || skills[data.history.length % skills.length];
   const prompt = buildInterviewQuestionPrompt({
     profession,
     role: data.role ? cleanString(data.role) : undefined,
+    customTopic: focus,
     interviewType: data.interviewType,
     skills,
     difficulty: data.difficulty,
@@ -119,8 +121,7 @@ export async function generateInterviewQuestion(
   return {
     id: randomUUID(),
     question: parsed.question,
-    skill: "skill" in parsed && typeof parsed.skill === "string" && skills.includes(parsed.skill)
-      ? parsed.skill : skills[0],
+    skill: focus,
     competencyId: "competencyId" in parsed && typeof parsed.competencyId === "string" ? parsed.competencyId : "general",
     competencyName: "competencyName" in parsed && typeof parsed.competencyName === "string" ? parsed.competencyName : skills[0],
     provider: response.provider,
