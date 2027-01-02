@@ -45,6 +45,7 @@ describe("AI service smoke tests with mocked provider", () => {
     });
     expect(result.skill).toBe("Urdu");
     expect(m.post.mock.calls[0][1].messages[1].content).toContain("Custom Topic: Urdu");
+    expect(m.post.mock.calls[0][1].messages[1].content).not.toContain("React");
   });
   const input = { userId: "u", profession: "Engineer", role: "Developer", interviewType: "skill" as const,
     difficulty: "intermediate" as const, language: "english" as const, skill: "TS", currentSkill: "TS",

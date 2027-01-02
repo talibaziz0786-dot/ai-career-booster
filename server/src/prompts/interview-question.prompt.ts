@@ -78,6 +78,9 @@ The question and model answer must directly assess the selected subject above.
 Treat a custom subject as the interview subject even when it differs from the profession.
 The language setting controls the language of the question, separately from its subject.
 Use the selected subject verbatim in the skill field.
+Ask about the subject itself. For language subjects such as Urdu or Hindi,
+assess language knowledge, comprehension, grammar or communication as appropriate.
+Do not introduce programming, software or unrelated domains unless the subject explicitly requests them.
 
 Difficulty:
 ${difficulty}
@@ -141,98 +144,26 @@ INTERVIEW TYPE RULES
 
 SKILL MODE
 
-Ask a professional skill/domain question.
-
-Focus on:
-
-• Practical implementation
-• Debugging
-• Architecture
-• Problem solving
-• Optimization
-• Security
-• Performance
-• Scalability
-• Production scenarios
-• Real-world decision making
-
-The question MUST be related to the provided skills.
-
---------------------------------------------------
+Ask one question about the selected subject itself.
+For language subjects assess grammar, vocabulary, comprehension, writing or communication.
+For technical subjects assess relevant concepts or practical application.
+Choose only examples appropriate to the selected subject.
 
 HR MODE
 
-Ask ONLY behavioral or HR questions.
-
-Focus on:
-
-• Leadership
-• Ownership
-• Communication
-• Conflict resolution
-• Decision making
-• Failure
-• Teamwork
-• Adaptability
-• Career motivation
-• Learning
-• Pressure handling
-
-Do NOT ask technical questions.
-
---------------------------------------------------
+Ask a behavioral question appropriate to the selected subject and difficulty.
 
 MIXED MODE
 
-Generate one question from the candidate's professional context.
-
-Allowed areas:
-
-• Technical
-• Behavioral
-• Situational
-• Problem solving
-• Leadership
-• Communication
-• Architecture
-
-Maintain realistic interview progression.
+Mix subject knowledge and communication or practical scenarios.
 
 ==================================================
 DIFFICULTY
 ==================================================
 
-BEGINNER
-
-Test:
-
-• Fundamentals
-• Basic concepts
-• Simple practical scenarios
-• Core terminology
-
-INTERMEDIATE
-
-Test:
-
-• Real-world implementation
-• Debugging
-• Architecture decisions
-• Optimization
-• Trade-offs
-
-ADVANCED
-
-Test:
-
-• System design
-• Scalability
-• Reliability
-• Security
-• Performance
-• Distributed systems
-• Complex trade-offs
-• Production failure scenarios
+BEGINNER: Test basic concepts of the selected subject.
+INTERMEDIATE: Test practical understanding of the selected subject.
+ADVANCED: Test deeper knowledge and nuanced application of the selected subject.
 
 ==================================================
 LANGUAGE

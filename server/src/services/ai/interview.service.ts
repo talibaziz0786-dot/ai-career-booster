@@ -97,15 +97,17 @@ export async function generateInterviewQuestion(
   }
 
   const focus = data.customTopic?.trim() || skills[data.history.length % skills.length];
+  const relevantHistory = data.history.filter(item =>
+    item.skill?.trim().toLocaleLowerCase() === focus.toLocaleLowerCase());
   const prompt = buildInterviewQuestionPrompt({
-    profession,
-    role: data.role ? cleanString(data.role) : undefined,
+    profession: focus,
+    role: undefined,
     customTopic: focus,
     interviewType: data.interviewType,
     skills,
     difficulty: data.difficulty,
     language: data.language,
-    history: data.history.map((h) => h.question),
+    history: relevantHistory.map((h) => h.question),
   });
 
   const response = await askAI({ userId, prompt, module: "interview" });
